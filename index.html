@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regla de Sturges - Cálculo de Intervalos</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 40px 35px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    text-align: center;
+    max-width: 420px;
+    width: 100%;
+  }
+  .icon {
+    width: 90px;
+    height: 90px;
+    margin: 0 auto 15px;
+    display: block;
+  }
+  h1 {
+    color: #333;
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+  p.subtitle {
+    color: #777;
+    font-size: 0.9rem;
+    margin-bottom: 25px;
+  }
+  input[type="number"] {
+    width: 100%;
+    padding: 12px 15px;
+    font-size: 1rem;
+    border: 2px solid #ddd;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 15px;
+  }
+  input[type="number"]:focus {
+    border-color: #764ba2;
+  }
+  button {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(118,75,162,0.4);
+  }
+  .resultado {
+    margin-top: 25px;
+    padding: 20px;
+    background: #f4f6ff;
+    border-radius: 12px;
+    border-left: 5px solid #764ba2;
+    display: none;
+  }
+  .resultado .label {
+    font-size: 0.85rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .resultado .valor {
+    font-size: 2.2rem;
+    font-weight: bold;
+    color: #764ba2;
+    margin-top: 5px;
+  }
+  .resultado .formula {
+    font-size: 0.8rem;
+    color: #888;
+    margin-top: 8px;
+    font-style: italic;
+  }
+  .error {
+    color: #c0392b;
+    font-size: 0.85rem;
+    margin-top: 10px;
+    display: none;
+  }
+  footer {
+    margin-top: 25px;
+    color: rgba(255,255,255,0.55);
+    font-size: 0.7rem;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="card">
+    <!-- Imagen SVG llamativa: gráfico de barras -->
+    <svg class="icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#667eea"/>
+          <stop offset="100%" stop-color="#764ba2"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="100" height="100" rx="18" fill="#f4f6ff"/>
+      <rect x="15" y="55" width="12" height="30" rx="2" fill="url(#g1)"/>
+      <rect x="32" y="40" width="12" height="45" rx="2" fill="url(#g1)"/>
+      <rect x="49" y="25" width="12" height="60" rx="2" fill="url(#g1)"/>
+      <rect x="66" y="45" width="12" height="40" rx="2" fill="url(#g1)"/>
+      <rect x="83" y="60" width="12" height="25" rx="2" fill="url(#g1)"/>
+      <line x1="10" y1="88" x2="95" y2="88" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+      <line x1="10" y1="15" x2="10" y2="88" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+
+    <h1>Regla de Sturges</h1>
+    <p class="subtitle">Cálculo del número de intervalos</p>
+
+    <input type="number" id="nDatos" placeholder="Ingrese el número de datos (n)" min="1">
+    <button onclick="calcular()">Calcular</button>
+
+    <div class="error" id="error">Por favor, ingrese un número válido mayor a 0.</div>
+
+    <div class="resultado" id="resultado">
+      <div class="label">Número de intervalos (k)</div>
+      <div class="valor" id="valorK">-</div>
+      <div class="formula" id="formula"></div>
+    </div>
+  </div>
+
+  <footer>Desarrollado por Alejandro Rivera</footer>
+
+<script>
+  function calcular() {
+    const input = document.getElementById('nDatos');
+    const error = document.getElementById('error');
+    const resultado = document.getElementById('resultado');
+    const valorK = document.getElementById('valorK');
+    const formula = document.getElementById('formula');
+
+    const n = parseFloat(input.value);
+    error.style.display = 'none';
+    resultado.style.display = 'none';
+
+    if (!n || n <= 0) {
+      error.style.display = 'block';
+      return;
+    }
+
+    // Regla de Sturges: k = 1 + 3.322 * log10(n)
+    const kRaw = 1 + 3.322 * Math.log10(n);
+
+    // Redondear al impar más cercano
+    let k = Math.round(kRaw);
+    if (k % 2 === 0) {
+      // Si es par, elegir el impar más cercano
+      const abajo = k - 1;
+      const arriba = k + 1;
+      k = (kRaw - abajo) <= (arriba - kRaw) ? abajo : arriba;
+    }
+    // Si el redondeo inicial ya es impar, se mantiene
+
+    valorK.textContent = k;
+    formula.textContent = `k = 1 + 3.322·log₁₀(${n}) ≈ ${kRaw.toFixed(3)} → impar más cercano: ${k}`;
+    resultado.style.display = 'block';
+  }
+
+  // Permitir calcular con Enter
+  document.getElementById('nDatos').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') calcular();
+  });
+</script>
+
+</body>
+</html>
